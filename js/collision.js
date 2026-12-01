@@ -48,6 +48,31 @@ function TouchesPlayer(rect)
 ///
 ////////////////////////////
 
+function CheckAttackCollision(enemy)
+{
+    let hitbox = GetAttackHitbox();
+
+    if (!hitbox || AttackHitTargets.has(enemy))
+        return;
+
+    let collision =
+        hitbox.x < enemy.x + enemy.width &&
+        hitbox.x + hitbox.width > enemy.x &&
+        hitbox.y < enemy.y + enemy.height &&
+        hitbox.y + hitbox.height > enemy.y;
+
+    if (collision)
+    {
+        AttackHitTargets.add(enemy);
+
+        enemy.health -= 1;
+    }
+}
+
+/////////////////////////////
+///
+////////////////////////////
+
 // Finds the surface under the player: the floor, or the highest platform that is under his feet.
 // Platforms are ONE-WAY: he can jump up through them and land on top.
 // A platform only counts if his feet were above its surface at the START of the step (prevFeetY);
@@ -63,8 +88,7 @@ function CheckPlatformCollision()
     {
         let prevLeft = PreviousPlayerX + 10;
         let prevRight = PreviousPlayerX + PlayerWidth - 10;
-        if (PlayerHitbox.y + PlayerHitbox.h > platform.surface &&
-            PlayerHitbox.y < platform.y + platform.height)
+        if (PlayerHitbox.y + PlayerHitbox.h > platform.surface && PlayerHitbox.y < platform.y + platform.height)
         {
             if (prevRight <= platform.x && right > platform.x)
                 PlayerX = platform.x - (PlayerWidth - 10);
