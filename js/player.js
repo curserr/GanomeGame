@@ -49,12 +49,26 @@ let SheetImg = null;
 // ---------- State ----------
 let PlayerX = 200;                        // position inside the CURRENT ROOM, from its left edge
 let PlayerY = 600;                        
-let StartY = PlayerY;                          
+let StartY = PlayerY;       
+
+// ---------- Attacking ----------
+const AttackFrames = [20, 21, 22];
+
+const AttackDuration = AnimDelay * 3;
+
+let Attacking = false;
+let AttackKeyWasDown = false;
+let AttackTimer = 0;
+
+let AttackHitTargets = new Set();
+
+// Enemies already hit during this attack
+let AttackHitTargets = new Set();                   
 
 
 const WalkSpeed = 2;                      // units per game step
 let JumpSpeed = 3;
-const JumpHeight = 400;
+const JumpHeight = 300;
 let FallSpeed = 2;
 const GravConstant = 0.07;
 
@@ -89,6 +103,44 @@ function InitPlayer()
 ///
 ////////////////////////////
 
+function StartAttack()
+{
+    if (Attacking || !PlayerOnGround || CrouchTimer > 0)
+        return;
+
+    Attacking = true;
+    AttackTimer = 0;
+
+    AttackHitTargets.clear();
+
+    AnimIndex = 0;
+    AnimTimer = 0;
+}
+
+/////////////////////////////
+///
+////////////////////////////
+
+/////////////////////////////
+///
+////////////////////////////
+function UpdateAttack()
+{
+    if (!Attacking) return;
+
+    AttackTimer++;
+
+    if (AttackTimer >= AttackDuration)
+    {
+        Attacking = false;
+        AttackTimer = 0;
+    }
+}
+
+/////////////////////////////
+///
+////////////////////////////
+
 // ---------- Moving ----------
 function UpdatePlayer()
 {
@@ -113,6 +165,15 @@ function UpdatePlayer()
         PlayerMove = true;
         PlayerX += WalkSpeed;
     }
+    // Attack input (X key)
+    if (keys["x"] && !AttackKeyWasDown)
+    {
+        StartAttack();
+    }
+
+AttackKeyWasDown = keys["x"];
+
+UpdateAttack();
 
     // Jumping: crouch first when on the ground, jump straight away in the air
     
@@ -220,6 +281,10 @@ function ResetPlayerMotion()
     FallStartY = StartY - JumpHeight;
 }
 
+/////////////////////////////
+///
+////////////////////////////
+
 // An enemy or boss touched the player: knock him away from it. sourceX is the enemy's centre.
 function HurtPlayer(sourceX)
 {
@@ -232,6 +297,40 @@ function HurtPlayer(sourceX)
     PlayerX += away * 80;
     PlayerX = Math.max(0, Math.min(PlayerX, CurrentRoom.width - PlayerWidth));
 }
+
+/////////////////////////////
+///
+////////////////////////////
+
+function GetAttackHitbox()
+{
+    if (!Attacking) return null;
+
+    // Damage is only active during the middle animation frame
+    if (AttackTimer < AnimDelay || AttackTimer >= AnimDelay * 2)
+        return null;
+
+    const HitboxWidth = 45;
+    const HitboxHeight = 40;
+
+    let x;
+
+    if (LeftPlayer)
+        x = PlayerX - HitboxWidth;
+    else
+        x = PlayerX + PlayerWidth;
+
+    return {
+        x: x,
+        y: PlayerY + 20,
+        width: HitboxWidth,
+        height: HitboxHeight
+    };
+}
+
+/////////////////////////////
+///
+////////////////////////////
 
 // While a dialogue is open the player just stands there
 function FreezePlayer()
@@ -265,7 +364,16 @@ function ChooseFrame()
     // 1. Crouching just before a jump
     if (CrouchTimer > 0) { StateName = "crouch"; return CrouchFrame; }
 
-    // 2. In the air
+// 2. Attacking
+    if (Attacking)
+    {   
+        StateName = "attacking";
+
+        let index = Math.floor(AttackTimer / AnimDelay);
+
+        return AttackFrames[Math.min(index, AttackFrames.length - 1)];
+    }
+    // 3. In the air
     if (!PlayerOnGround)
     {
         if (PlayerJump)
@@ -302,7 +410,7 @@ function ChooseFrame()
         return Animate(FallFrames);
     }
 
-    // 3. On the ground
+    // 4. On the ground
     if (PlayerMove) { StateName = "walking"; return Animate(WalkFrames); }
 
     StateName = "idle";
