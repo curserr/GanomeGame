@@ -8,23 +8,34 @@
 
 // ---------- Sprite sheet ----------
 const SheetCols = 5;
-const SheetRows = 3;
-const FrameW = 224;                       // one frame of the sheet, in sheet pixels
-const FrameH = 304;
+const SheetRows = 6;
+const FrameW = 376;                       // one frame of the sheet, in sheet pixels
+const FrameH = 296;
 
-const PlayerWidth = 64;                       // size of the player in units
-const PlayerHeight = PlayerWidth * FrameH / FrameW;
+const PlayerWidth  = 64;                       // hitbox, unchanged
+const PlayerHeight = PlayerWidth * 304 / 224;  // hitbox, unchanged (about 86.86)
 
 // Frame numbers count left to right, top to bottom (0 to 14)
 //   row 1: 0  1  2  3  4
 //   row 2: 5  6  7  8  9
 //   row 3: 10 11 12 13 14
+//  row 4: 20 21 22           swinging
+//row 5: 25 26 27           digging: grass, metal, stone
+        const SheetScale  = PlayerWidth / 224;  // keeps the gnome the same size on screen
+        const PivotX      = 188;                // frame x that sits in the middle of the hitbox
+        const DrawOffsetY = 4;                  // sheet px, puts the feet where they were before
+
 const IdleFrame    = 0;                   // standing still
 const WalkFrames   = [1, 2, 3, 4, 5];     // walk cycle
 const CrouchFrame  = 6;                   // right before leaving the ground
 const RiseFrames   = [7, 8];              // going up (first half, second half)
 const FallFrames   = [11, 12, 13, 14];    // the tumble poses
 const SpinStart    = 0.6;                 // fraction of the drop spent stepping through the poses once;
+const ShootFrames   = [15, 16];            // shooting (first pose, second pose)
+const SwingFrames   = [20, 21, 22];        // shovel swing (start, full slash, fading slash)
+const DigGrassFrame = 25;                  // shovel hitting grass floor
+const DigMetalFrame = 26;                  // shovel hitting metal floor
+const DigStoneFrame = 27;                  // shovel hitting stone floor
                                           // after that they loop until landing
 
 const AnimDelay = 6;          // game steps per animation frame (bigger = slower)
@@ -43,7 +54,7 @@ let StartY = PlayerY;
 
 const WalkSpeed = 2;                      // units per game step
 let JumpSpeed = 3;
-const JumpHeight = 300;
+const JumpHeight = 150;
 let FallSpeed = 2;
 const GravConstant = 0.07;
 
@@ -67,7 +78,7 @@ let HitsTaken = 0;
 function InitPlayer()
 {
     SheetImg = new Image();
-    SheetImg.src = "gnome_sheet_v2.png";
+    SheetImg.src = "gnome_sheet_v3.png";
 
     PlayerX = 200;
     PlayerY = StartY;
@@ -315,15 +326,11 @@ function DrawPlayer()
     // Blink while recovering from a hit
     if (HurtTimer > 0 && Math.floor(HurtTimer / 5) % 2 === 0) ctx.globalAlpha = 0.4;
 
-    if (LeftPlayer)
-    {
-        ctx.translate(PlayerX + PlayerWidth, PlayerY);
-        ctx.scale(-1, 1);                    // mirror to face left
-    }
-    else
-    {
-        ctx.translate(PlayerX, PlayerY);
-    }
-    ctx.drawImage(SheetImg, col * FrameW, row * FrameH, FrameW, FrameH, 0, 0, PlayerWidth, PlayerHeight);
+    ctx.translate(PlayerX + PlayerWidth / 2, PlayerY);   // middle of the hitbox
+        if (LeftPlayer) ctx.scale(-1, 1);                    // mirror to face left
+        ctx.drawImage(SheetImg,
+            col * FrameW, row * FrameH, FrameW, FrameH,
+            -PivotX * SheetScale, DrawOffsetY * SheetScale,
+            FrameW * SheetScale, FrameH * SheetScale);
     ctx.restore();
 }
