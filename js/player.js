@@ -7,6 +7,7 @@
 //     UpdatePlayer()  ->  ResolveCollisions() [collision.js]  ->  AnimatePlayer()
 // =====================================================================
 
+
 // ---------- Sprite sheet ----------
 const SheetCols = 5;
 const SheetRows = 6;
@@ -42,14 +43,17 @@ let PreviousPlayerX;
 
 let SheetImg = null;
 
+
 // ---------- State ----------
 let PlayerX = 200;
 let PlayerY = 600;
 let StartY = PlayerY;
 
+
 // ---------- Attacking ----------
 const AttackFrames = [20, 21, 22];
 
+const AttackMoveMultiplier = 0.35;
 const AttackAnimDelay = 8;
 const AttackDuration = AttackAnimDelay * AttackFrames.length;
 
@@ -57,6 +61,7 @@ let Attacking = false;
 let AttackTimer = 0;
 
 let AttackHitTargets = new Set();
+
 
 // ---------- Movement ----------
 const WalkSpeed = 2;
@@ -73,6 +78,7 @@ let LeftPlayer = false;
 let LandingY = StartY;
 let FallStartY = StartY - JumpHeight;
 
+
 // ---------- Animation state ----------
 let AnimTimer = 0;
 let AnimIndex = 0;
@@ -80,6 +86,7 @@ let CrouchTimer = 0;
 let Spinning = false;
 let StateName = "idle";
 let CurrentFrame = 0;
+
 
 // ---------- Damage state ----------
 let HurtTimer = 0;
@@ -126,7 +133,8 @@ function UpdateAttack()
 
     AttackTimer++;
 
-    if (AttackTimer >= AttackDuration)
+    // Keep the final frame active for its full duration.
+    if (AttackTimer > AttackDuration)
     {
         Attacking = false;
         AttackTimer = 0;
@@ -175,24 +183,8 @@ function UpdatePlayer()
     // Ground check
     PlayerOnGround = (PlayerY >= LandingY - 0.01);
 
-    // Horizontal movement and facing direction
-    PlayerMove = false;
-
-    if (keys["arrowleft"])
-    {
-        LeftPlayer = true;
-        PlayerMove = true;
-        PlayerX -= WalkSpeed;
-    }
-
-    if (keys["arrowright"])
-    {
-        LeftPlayer = false;
-        PlayerMove = true;
-        PlayerX += WalkSpeed;
-    }
-
-    // Attack input (X key)
+    // Attack input must be processed before movement,
+    // so reduced movement applies immediately.
     if (AttackRequested)
     {
         StartAttack();
@@ -201,9 +193,34 @@ function UpdatePlayer()
 
     UpdateAttack();
 
-    // Jumping: crouch first when on the ground, jump straight away in the air
+    // Horizontal movement and facing direction
+    PlayerMove = false;
 
-    if (CrouchTimer > 0)
+    let MoveSpeed = Attacking
+        ? WalkSpeed * AttackMoveMultiplier
+        : WalkSpeed;
+
+    if (keys["arrowleft"])
+    {
+        if (!Attacking)
+            LeftPlayer = true;
+
+        PlayerMove = true;
+        PlayerX -= MoveSpeed;
+    }
+
+    if (keys["arrowright"])
+    {
+        if (!Attacking)
+            LeftPlayer = false;
+
+        PlayerMove = true;
+        PlayerX += MoveSpeed;
+    }
+
+    // Jumping: crouch first when on the ground.
+    // Jumping is disabled while attacking.
+    if (CrouchTimer > 0 && !Attacking)
     {
         CrouchTimer--;
 
@@ -213,7 +230,7 @@ function UpdatePlayer()
 
     if (JumpRequested)
     {
-        if (PlayerOnGround)
+        if (PlayerOnGround && !Attacking)
             CrouchTimer = CrouchLength;
     }
 
