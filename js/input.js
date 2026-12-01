@@ -10,6 +10,7 @@ let keys = {};                    // keys["arrowleft"] is true while that key is
 // One-shot requests: set by a fresh key press, used up by the game step that reads them
 let JumpRequested = false;
 let InteractRequested = false;
+let AttackRequested = false;
 
 function InitInput()
 {
@@ -23,6 +24,7 @@ function InitInput()
         // A fresh press (not key repeat) asks for one jump / one interaction
         if (key === " " && !event.repeat && !frozen) JumpRequested = true;
         if (key === "e" && !event.repeat && !frozen) InteractRequested = true;
+        if (key === "x" && !event.repeat && !frozen)  AttackRequested = true;
 
         // Stop the page from scrolling or the browser from acting on these keys
         if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "enter"].includes(key)) {
