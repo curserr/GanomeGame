@@ -60,8 +60,6 @@ let Attacking = false;
 let AttackKeyWasDown = false;
 let AttackTimer = 0;
 
-let AttackHitTargets = new Set();
-
 // Enemies already hit during this attack
 let AttackHitTargets = new Set();                   
 
@@ -166,12 +164,11 @@ function UpdatePlayer()
         PlayerX += WalkSpeed;
     }
     // Attack input (X key)
-    if (keys["x"] && !AttackKeyWasDown)
+    if (AttackRequested)
     {
         StartAttack();
+        AttackRequested = false;
     }
-
-AttackKeyWasDown = keys["x"];
 
 UpdateAttack();
 
