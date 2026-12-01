@@ -53,7 +53,7 @@ let StartY = PlayerY;
 // ---------- Attacking ----------
 const AttackFrames = [20, 21, 22];
 
-const AttackMoveMultiplier = 0.35;
+const AttackMoveMultiplier = 0.5;
 const AttackAnimDelay = 8;
 const AttackDuration = AttackAnimDelay * AttackFrames.length;
 
