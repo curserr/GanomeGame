@@ -95,19 +95,26 @@ function LoadPlatforms(room)
  
         let scale = spec.scale || 1;
         Platforms.push({
-            image: sheet.image,
-            sheetW: (sheet.cols || 2) * sheet.cellW,
-            sheetH: (sheet.rows || 3) * sheet.cellH,
-            sx: piece.col * sheet.cellW + piece.x,       // the piece's rectangle inside the sheet
-            sy: piece.row * sheet.cellH + piece.y,
-            sw: dim.width,
-            sh: dim.height,
-            x: spec.x,
-            y: spec.y,
-            width: dim.width * scale,
-            height: dim.height * scale,
-            surface: spec.y + PlatformSurfaceInset * scale      // the line the player's feet rest on
-        });
+    image: sheet.image,
+    sheetW: (sheet.cols || 2) * sheet.cellW,
+    sheetH: (sheet.rows || 3) * sheet.cellH,
+
+    sx: piece.col * sheet.cellW + piece.x,
+    sy: piece.row * sheet.cellH + piece.y,
+
+    // Use the actual sprite dimensions when provided.
+    sw: piece.w || dim.width,
+    sh: piece.h || dim.height,
+
+    x: spec.x,
+    y: spec.y,
+
+    // These remain the in-game dimensions.
+    width: dim.width * scale,
+    height: dim.height * scale,
+
+    surface: spec.y + PlatformSurfaceInset * scale
+});
     }
 }
 
