@@ -54,7 +54,7 @@ let StartY = PlayerY;
 // ---------- Attacking ----------
 const AttackFrames = [20, 21, 22];
 
-const AttackDuration = AnimDelay * 3;
+const AttackDuration = AnimDelay * 6;
 
 let Attacking = false;
 let AttackKeyWasDown = false;
