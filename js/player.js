@@ -1,12 +1,7 @@
 
 // =====================================================================
-//  player.js  -  the player: movement, jumping, sprite animation, drawing
-//
-//  All positions are in world units, measured from the left edge of the CURRENT ROOM.
-//  Per game step the order is (see main.js):
-//     UpdatePlayer()  ->  ResolveCollisions() [collision.js]  ->  AnimatePlayer()
+//  player.js - the player: movement, jumping, sprite animation, drawing
 // =====================================================================
-
 
 // ---------- Sprite sheet ----------
 const SheetCols = 5;
@@ -43,12 +38,10 @@ let PreviousPlayerX;
 
 let SheetImg = null;
 
-
 // ---------- State ----------
 let PlayerX = 200;
 let PlayerY = 600;
 let StartY = PlayerY;
-
 
 // ---------- Attacking ----------
 const AttackFrames = [20, 21, 22];
@@ -61,7 +54,6 @@ let Attacking = false;
 let AttackTimer = 0;
 
 let AttackHitTargets = new Set();
-
 
 // ---------- Movement ----------
 const WalkSpeed = 2;
@@ -78,7 +70,6 @@ let LeftPlayer = false;
 let LandingY = StartY;
 let FallStartY = StartY - JumpHeight;
 
-
 // ---------- Animation state ----------
 let AnimTimer = 0;
 let AnimIndex = 0;
@@ -87,14 +78,12 @@ let Spinning = false;
 let StateName = "idle";
 let CurrentFrame = 0;
 
-
 // ---------- Damage state ----------
 let HurtTimer = 0;
 let HitsTaken = 0;
 
-
 // =====================================================================
-//  Initialization
+// Initialization
 // =====================================================================
 
 function InitPlayer()
@@ -107,9 +96,8 @@ function InitPlayer()
     StartY = PlayerY;
 }
 
-
 // =====================================================================
-//  Attacking
+// Attacking
 // =====================================================================
 
 function StartAttack()
@@ -126,14 +114,13 @@ function StartAttack()
     AnimTimer = 0;
 }
 
-
 function UpdateAttack()
 {
-    if (!Attacking) return;
+    if (!Attacking)
+        return;
 
     AttackTimer++;
 
-    // Keep the final frame active for its full duration.
     if (AttackTimer > AttackDuration)
     {
         Attacking = false;
@@ -141,13 +128,12 @@ function UpdateAttack()
     }
 }
 
-
-// Returns the current attack hitbox, or null if damage is inactive.
 function GetAttackHitbox()
 {
-    if (!Attacking) return null;
+    if (!Attacking)
+        return null;
 
-    // Damage is only active during the middle animation frame.
+    // Damage is active only during the middle animation frame.
     if (AttackTimer < AttackAnimDelay ||
         AttackTimer >= AttackAnimDelay * 2)
         return null;
@@ -170,21 +156,20 @@ function GetAttackHitbox()
     };
 }
 
-
 // =====================================================================
-//  Moving
+// Moving
 // =====================================================================
 
 function UpdatePlayer()
 {
+    if (HurtTimer > 0)  HurtTimer--;
+
     PreviousPlayerY = PlayerY;
     PreviousPlayerX = PlayerX;
 
-    // Ground check
     PlayerOnGround = (PlayerY >= LandingY - 0.01);
 
-    // Attack input must be processed before movement,
-    // so reduced movement applies immediately.
+    // Attack input.
     if (AttackRequested)
     {
         StartAttack();
@@ -193,7 +178,10 @@ function UpdatePlayer()
 
     UpdateAttack();
 
-    // Horizontal movement and facing direction
+    // Check whether the attack connects with anything.
+    CheckAttackCollisions();
+
+    // Horizontal movement.
     PlayerMove = false;
 
     let MoveSpeed = Attacking
@@ -218,8 +206,7 @@ function UpdatePlayer()
         PlayerX += MoveSpeed;
     }
 
-    // Jumping: crouch first when on the ground.
-    // Jumping is disabled while attacking.
+    // Crouching before jumping.
     if (CrouchTimer > 0 && !Attacking)
     {
         CrouchTimer--;
@@ -236,7 +223,7 @@ function UpdatePlayer()
 
     JumpRequested = false;
 
-    // Rising or falling
+    // Rising or falling.
     if (PlayerJump)
     {
         Jump();
@@ -251,14 +238,12 @@ function UpdatePlayer()
     }
 }
 
-
 // =====================================================================
-//  Jumping
+// Jumping
 // =====================================================================
 
 function StartJump()
 {
-    // Reset all variables that change during a jump.
     PlayerJump = true;
     StartY = PlayerY;
 
@@ -268,7 +253,6 @@ function StartJump()
     FallSpeed = 2;
     FallStartY = StartY - JumpHeight;
 }
-
 
 function Jump()
 {
@@ -283,7 +267,6 @@ function Jump()
     }
 }
 
-
 function Gravity()
 {
     let HeightTraversed = PlayerY - FallStartY;
@@ -295,12 +278,10 @@ function Gravity()
     falling = true;
 }
 
-
 // =====================================================================
-//  Hooks used by other files
+// Hooks used by other files
 // =====================================================================
 
-// Puts the player at an edge of the room he just entered.
 function PlacePlayerAtEdge(side)
 {
     if (side === "left")
@@ -310,8 +291,6 @@ function PlacePlayerAtEdge(side)
         PlayerX = CurrentRoom.width - PlayerWidth;
 }
 
-
-// Stops every jump / animation state (used when loading a save).
 function ResetPlayerMotion()
 {
     PlayerY = StartY;
@@ -334,11 +313,10 @@ function ResetPlayerMotion()
     FallStartY = StartY - JumpHeight;
 }
 
-
-// An enemy or boss touched the player: knock him away from it.
 function HurtPlayer(sourceX)
 {
-    if (HurtTimer > 0) return;
+    if (HurtTimer > 0)
+        return;
 
     HurtTimer = 60;
     HitsTaken++;
@@ -353,20 +331,16 @@ function HurtPlayer(sourceX)
     );
 }
 
-
-// While a dialogue is open the player just stands there.
 function FreezePlayer()
 {
     PlayerMove = false;
     AnimatePlayer();
 }
 
-
 // =====================================================================
-//  Animation
+// Animation
 // =====================================================================
 
-// Steps through a list of frames at the animation speed and returns the current one.
 function Animate(list)
 {
     AnimTimer++;
@@ -380,24 +354,21 @@ function Animate(list)
     return list[AnimIndex % list.length];
 }
 
-
-// Picks the sprite frame for this step.
 function AnimatePlayer()
 {
     CurrentFrame = ChooseFrame();
 }
 
-
 function ChooseFrame()
 {
-    // 1. Crouching just before a jump
+    // Crouching.
     if (CrouchTimer > 0)
     {
         StateName = "crouch";
         return CrouchFrame;
     }
 
-    // 2. Attacking
+    // Attacking.
     if (Attacking)
     {
         StateName = "attacking";
@@ -409,13 +380,11 @@ function ChooseFrame()
         ];
     }
 
-    // 3. In the air
+    // In the air.
     if (!PlayerOnGround)
     {
         if (PlayerJump)
         {
-            // Going up: first half of the rise uses one frame,
-            // second half the other.
             StateName = "rising";
 
             let risen = StartY - PlayerY;
@@ -425,7 +394,6 @@ function ChooseFrame()
                 : RiseFrames[1];
         }
 
-        // Coming down.
         let total = LandingY - FallStartY;
 
         let progress = (total > 0)
@@ -434,7 +402,6 @@ function ChooseFrame()
 
         progress = Math.max(0, Math.min(1, progress));
 
-        // First part: step through all tumble poses once.
         if (progress < SpinStart)
         {
             StateName = "tumble steps";
@@ -449,7 +416,6 @@ function ChooseFrame()
             ];
         }
 
-        // Rest of the drop: keep cycling through the poses.
         if (!Spinning)
         {
             Spinning = true;
@@ -462,7 +428,7 @@ function ChooseFrame()
         return Animate(FallFrames);
     }
 
-    // 4. On the ground
+    // On the ground.
     if (PlayerMove)
     {
         StateName = "walking";
@@ -477,9 +443,8 @@ function ChooseFrame()
     return IdleFrame;
 }
 
-
 // =====================================================================
-//  Drawing
+// Drawing
 // =====================================================================
 
 function DrawPlayer()
@@ -494,7 +459,6 @@ function DrawPlayer()
 
     ctx.save();
 
-    // Blink while recovering from a hit.
     if (HurtTimer > 0 && Math.floor(HurtTimer / 5) % 2 === 0)
         ctx.globalAlpha = 0.4;
 
