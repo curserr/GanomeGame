@@ -17,7 +17,7 @@ const BossTypes = {
         speed: 0.8,
         update: function(b) {
             // walks slowly towards the player
-            let target = PlayerX + PlayerW / 2;
+            let target = PlayerX + PlayerWidth / 2;
             if (Math.abs(target - b.x) > 4) b.x += (target > b.x ? 1 : -1) * b.def.speed;
         }
     }
