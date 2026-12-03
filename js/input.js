@@ -11,6 +11,7 @@ let keys = {};                    // keys["arrowleft"] is true while that key is
 let JumpRequested = false;
 let InteractRequested = false;
 let AttackRequested = false;
+let ZapRequested = false;
 
 function InitInput()
 {
@@ -25,7 +26,7 @@ function InitInput()
         if (key === " " && !event.repeat && !frozen) JumpRequested = true;
         if (key === "e" && !event.repeat && !frozen) InteractRequested = true;
         if (key === "x" && !event.repeat && !frozen)  AttackRequested = true;
-
+        if (key === "f" && !event.repeat && !frozen)  ZapRequested = true;
         // Stop the page from scrolling or the browser from acting on these keys
         if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "enter"].includes(key)) {
             event.preventDefault();
