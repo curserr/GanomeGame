@@ -338,7 +338,7 @@ function UpdatePlayer()
 
     if (JumpRequested)
     {
-        if (if (PlayerOnGround && !Attacking && !Throwing))
+        if (PlayerOnGround && !Attacking && !Throwing)
             CrouchTimer = CrouchLength;
     }
 
