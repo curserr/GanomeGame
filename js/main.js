@@ -30,7 +30,7 @@ function Start()
 ///
 ////////////////////////////
 
-// One game step (60 per second)
+// One game step (120 per second)
 function UpdateGame()
 {
     if (IsPaused()) return;                   // the game freezes while the menu is open
@@ -64,6 +64,7 @@ function DrawGame()
     DrawEnemies();
     DrawBosses();
     DrawPlayer();
+    DrawZap();
     DrawRoomEdges();
     UseScreenSpace();
 }
