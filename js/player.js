@@ -70,6 +70,27 @@ let LeftPlayer = false;
 let LandingY = StartY;
 let FallStartY = StartY - JumpHeight;
 
+
+// ---------- Zap projectile ----------
+let ZapImg = null;
+let ZapReleased = false;
+
+let ZapActive = false;
+let ZapX = 0;
+let ZapY = 0;
+let ZapDirection = 1;
+
+const ZapSpeed = 8;
+const ZapWidth = 90;
+const ZapHeight = ZapWidth * 772 / 2038;
+
+// ---------- Throwing ----------
+let Throwing = false;
+let ThrowTimer = 0;
+
+const ThrowAnimDelay = 8;
+const ThrowDuration = ThrowAnimDelay * ShootFrames.length;
+
 // ---------- Animation state ----------
 let AnimTimer = 0;
 let AnimIndex = 0;
@@ -90,6 +111,8 @@ function InitPlayer()
 {
     SheetImg = new Image();
     SheetImg.src = "gnome_sheet_v3.png";
+    ZapImg = new Image();
+    ZapImg.src = "gnomezap.webp";
 
     PlayerX = 200;
     PlayerY = StartY;
@@ -102,8 +125,8 @@ function InitPlayer()
 
 function StartAttack()
 {
-    if (Attacking || !PlayerOnGround || CrouchTimer > 0)
-        return;
+    if (Attacking || Throwing || !PlayerOnGround || CrouchTimer > 0)
+    return;
 
     Attacking = true;
     AttackTimer = 0;
@@ -112,6 +135,96 @@ function StartAttack()
 
     AnimIndex = 0;
     AnimTimer = 0;
+}
+
+function StartThrow()
+{
+    if (Throwing || Attacking || ZapActive ||
+        !PlayerOnGround || CrouchTimer > 0)
+        return;
+
+    Throwing = true;
+    ThrowTimer = 0;
+    ZapReleased = false;
+}
+
+function UpdateThrow()
+{
+    if (!Throwing)
+        return;
+
+    ThrowTimer++;
+
+    // Release the projectile halfway through the animation.
+    if (ThrowTimer >= ThrowAnimDelay && !ZapReleased)
+    {
+        ZapActive = true;
+
+        ZapDirection = LeftPlayer ? -1 : 1;
+
+        ZapX = LeftPlayer
+            ? PlayerX - ZapWidth
+            : PlayerX + PlayerWidth;
+
+        ZapY = PlayerY + 45;
+
+        ZapReleased = true;
+    }
+
+    // Finish the throwing animation.
+    if (ThrowTimer >= ThrowDuration)
+    {
+        Throwing = false;
+        ThrowTimer = 0;
+        ZapReleased = false;
+    }
+}
+
+
+function UpdateZap()
+{
+    if (!ZapActive)
+        return;
+
+    ZapX += ZapSpeed * ZapDirection;
+
+    // Remove the projectile when it leaves the room.
+    if (ZapX > CurrentRoom.width ||
+        ZapX + ZapWidth < 0)
+    {
+        ZapActive = false;
+    }
+}
+
+
+function DrawZap()
+{
+    if (!ZapActive || !ZapImg.complete || ZapImg.naturalWidth === 0)
+        return;
+
+    UseWorldSpace(1);
+
+    ctx.save();
+
+    // Position the projectile around its centre.
+    ctx.translate(
+        ZapX + ZapWidth / 2,
+        ZapY + ZapHeight / 2
+    );
+
+    // Flip the projectile when facing left.
+    if (ZapDirection === -1)
+        ctx.scale(-1, 1);
+
+    ctx.drawImage(
+        ZapImg,
+        -ZapWidth / 2,
+        -ZapHeight / 2,
+        ZapWidth,
+        ZapHeight
+    );
+
+    ctx.restore();
 }
 
 function UpdateAttack()
@@ -174,9 +287,19 @@ function UpdatePlayer()
     {
         StartAttack();
         AttackRequested = false;
+    }   
+
+    // Zap input.
+    if (ZapRequested)
+    {
+        StartThrow();
+        ZapRequested = false;
     }
 
     UpdateAttack();
+    UpdateThrow();
+    UpdateZap();
+
 
     // Check whether the attack connects with anything.
     CheckAttackCollisions();
@@ -184,9 +307,7 @@ function UpdatePlayer()
     // Horizontal movement.
     PlayerMove = false;
 
-    let MoveSpeed = Attacking
-        ? WalkSpeed * AttackMoveMultiplier
-        : WalkSpeed;
+    let MoveSpeed = Attacking ? WalkSpeed * AttackMoveMultiplier : WalkSpeed;
 
     if (keys["arrowleft"])
     {
@@ -217,7 +338,7 @@ function UpdatePlayer()
 
     if (JumpRequested)
     {
-        if (PlayerOnGround && !Attacking)
+        if (if (PlayerOnGround && !Attacking && !Throwing))
             CrouchTimer = CrouchLength;
     }
 
@@ -302,6 +423,10 @@ function ResetPlayerMotion()
     JumpRequested = false;
     InteractRequested = false;
     AttackRequested = false;
+    Throwing = false;
+    ThrowTimer = 0;
+    ZapReleased = false;
+    ZapActive = false;
 
     Attacking = false;
     AttackTimer = 0;
@@ -366,6 +491,19 @@ function ChooseFrame()
     {
         StateName = "crouch";
         return CrouchFrame;
+    }
+
+
+    // Throwing zap.
+    if (Throwing)
+    {
+        StateName = "throwing";
+
+        let index = Math.floor(ThrowTimer / ThrowAnimDelay);
+
+        return ShootFrames[
+            Math.min(index, ShootFrames.length - 1)
+        ];
     }
 
     // Attacking.
