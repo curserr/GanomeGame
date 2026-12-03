@@ -112,7 +112,7 @@ function InitPlayer()
     SheetImg = new Image();
     SheetImg.src = "gnome_sheet_v3.png";
     ZapImg = new Image();
-    ZapImg.src = "gnomezap.webp";
+    ZapImg.src = "gnomezap.png";
 
     PlayerX = 200;
     PlayerY = StartY;
